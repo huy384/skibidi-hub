@@ -1,0 +1,104 @@
+local whitelist = {"Hitbox", "Skill", "Z", "X"}
+local enabled = true
+local attackDelay = 0.4
+
+-- Tạo GUI
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "AutoAttackGUI"
+screenGui.Parent = game.Players.LocalPlayer:WaitForChild("PlayerGui")
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "MainFrame"
+mainFrame.Size = UDim2.new(0, 150, 0, 150) -- Giảm kích thước để bỏ phần dư
+mainFrame.Position = UDim2.new(0.02, 0, 0.5, -75)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+mainFrame.BackgroundTransparency = 0.3
+mainFrame.Active = true -- Bật tính năng di chuyển
+mainFrame.Draggable = true -- Cho phép kéo thả
+mainFrame.Parent = screenGui
+
+-- Nút bật/tắt
+local toggleButton = Instance.new("TextButton")
+toggleButton.Name = "ToggleButton"
+toggleButton.Size = UDim2.new(0, 130, 0, 40)
+toggleButton.Position = UDim2.new(0.1, 0, 0.05, 0)
+toggleButton.BackgroundColor3 = enabled and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
+toggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+toggleButton.Text = enabled and "AUTO: ON" or "AUTO: OFF"
+toggleButton.Font = Enum.Font.SourceSansBold
+toggleButton.TextSize = 16
+toggleButton.Parent = mainFrame
+
+-- Hiển thị tốc độ
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Name = "SpeedLabel"
+speedLabel.Size = UDim2.new(0, 130, 0, 20)
+speedLabel.Position = UDim2.new(0.1, 0, 0.4, 0)
+speedLabel.BackgroundTransparency = 1
+speedLabel.Text = "Tốc độ: " .. attackDelay .. "s"
+speedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedLabel.Font = Enum.Font.SourceSans
+speedLabel.TextSize = 14
+speedLabel.Parent = mainFrame
+
+-- Nút đóng GUI
+local closeButton = Instance.new("TextButton")
+closeButton.Name = "CloseButton"
+closeButton.Size = UDim2.new(0, 130, 0, 30)
+closeButton.Position = UDim2.new(0.1, 0, 0.7, 0)
+closeButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+closeButton.Text = "ĐÓNG GUI"
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.Font = Enum.Font.SourceSansBold
+closeButton.TextSize = 14
+closeButton.Parent = mainFrame
+
+-- Bật/tắt auto
+toggleButton.MouseButton1Click:Connect(function()
+    enabled = not enabled
+    toggleButton.BackgroundColor3 = enabled and Color3.fromRGB(50, 200, 50) or Color3.fromRGB(200, 50, 50)
+    toggleButton.Text = enabled and "AUTO: ON" or "AUTO: OFF"
+    print("Auto Attack: " .. (enabled and "BẬT" or "TẮT"))
+end)
+
+-- Đóng GUI
+closeButton.MouseButton1Click:Connect(function()
+    screenGui:Destroy()
+    print("Đã đóng GUI")
+end)
+
+-- Vòng lặp chính
+while task.wait(attackDelay) do
+    if not enabled then continue end
+
+    for _, player in ipairs(game.Players:GetPlayers()) do
+        if player ~= game.Players.LocalPlayer and player.Character then
+            local containers = {
+                player.Character,
+                player:FindFirstChildOfClass("Backpack")
+            }
+
+            for _, container in ipairs(containers) do
+                if container then
+                    for _, tool in ipairs(container:GetChildren()) do
+                        if tool:IsA("Tool") then
+                            for _, v in ipairs(tool:GetChildren()) do
+                                if v:IsA("RemoteEvent") then
+                                    for _, keyword in ipairs(whitelist) do
+                                        if v.Name:find(keyword) then
+                                            pcall(function()
+                                                v:FireServer()
+                                                print("Gây dame:", v:GetFullName())
+                                            end)
+                                            break
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
